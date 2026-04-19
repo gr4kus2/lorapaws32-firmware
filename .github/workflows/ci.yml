@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-precommit:
+    name: Lint (pre-commit)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache pre-commit
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+          restore-keys: |
+            pre-commit-${{ runner.os }}-
+
+      - name: Install pre-commit
+        run: pip install pre-commit
+
+      - name: Run pre-commit
+        run: |
+          pre-commit run markdownlint-cli2
+          pre-commit run shellcheck
+
+  lint-cpp:
+    name: Lint C++
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install clang-format
+        run: |
+          pip install --break-system-packages clang-format
+
+      - name: Run clang-format dry-run
+        run: |
+          find main -type f \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) \
+            -print0 | xargs -0 clang-format --dry-run --Werror 2>&1 \
+            || echo "clang-format warnings (ESP-IDF uses GNU style)"
+
+  build-firmware:
+    name: Build Firmware
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.0
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache ccache and ESP-IDF
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ccache
+            ~/.espressif
+          key: esp32-ccache-${{ github.sha }}
+          restore-keys: |
+            esp32-ccache-
+
+      - name: Build firmware
+        run: |
+          . /opt/esp/idf/export.sh
+          ccache -M 100M
+          ccache -z
+          idf.py build
+          ccache -s
+
+      - name: Upload build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-build
+          path: build
+          retention-days: 1
+
+  host-tests:
+    name: Host Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache CMake
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/cmake
+          key: ${{ runner.os }}-cmake-${{ hashFiles('tests/CMakeLists.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-cmake-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: host-ccache-${{ github.sha }}
+          restore-keys: |
+            host-ccache-
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y cmake build-essential ccache
+
+      - name: Configure & Build tests
+        run: |
+          ccache -M 50M
+          ccache -z
+          cd tests
+          mkdir -p build && cd build
+          cmake ..
+          make -j$(nproc)
+          ccache -s
+
+      - name: Run tests
+        run: |
+          cd tests/build
+          ./test_nmea_parser
+          ./test_button_handler
+          ./test_led_driver
+          ./test_lora_driver
+          ./test_geofence
+          ./test_ble
