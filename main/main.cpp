@@ -60,13 +60,20 @@ app_main (void) {
 	}
 
 	static BleServer ble;
-	ESP_ERROR_CHECK (ble.init ());
-	ESP_ERROR_CHECK (ble.start ());
+	esp_err_t ble_err = ble.init ();
+	if (ble_err != ESP_OK) {
+		ESP_LOGW (TAG, "BLE init failed (not connected?): %s", esp_err_to_name (ble_err));
+	} else {
+		esp_err_t start_err = ble.start ();
+		if (start_err != ESP_OK) {
+			ESP_LOGW (TAG, "BLE start failed: %s", esp_err_to_name (start_err));
+		}
+	}
 
 	static BatteryDriver battery;
 	esp_err_t battery_err = battery.init ();
 	if (battery_err != ESP_OK) {
-		ESP_LOGE (TAG, "Battery init failed: %s", esp_err_to_name (battery_err));
+		ESP_LOGW (TAG, "Battery init failed (not connected?): %s", esp_err_to_name (battery_err));
 	}
 
 	static TrackerStateMachine state_machine (gps, lora, accel, ble, led, battery);
