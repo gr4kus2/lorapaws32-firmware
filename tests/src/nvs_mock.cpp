@@ -56,7 +56,7 @@ extern "C" {
 esp_err_t nvs_flash_init(void) {
     using namespace mock_nvs;
     if (!storage.initialized) {
-        return -1;
+        return ESP_ERR_NVS_NO_FREE_PAGES;
     }
     return ESP_OK;
 }
@@ -67,6 +67,7 @@ esp_err_t nvs_flash_erase(void) {
     storage.u32_values.clear();
     storage.u8_values.clear();
     storage.str_values.clear();
+    storage.initialized = true;
     return ESP_OK;
 }
 
@@ -148,8 +149,10 @@ esp_err_t nvs_get_str(nvs_handle_t handle, const char* key, char* out_value, siz
     if (it == storage.str_values.end()) {
         return ESP_ERR_NVS_NOT_FOUND;
     }
-    size_t copy_len = std::min(it->second.size(), *len - 1);
-    std::memcpy(out_value, it->second.c_str(), copy_len);
+    size_t copy_len = (*len == 0) ? 0 : std::min(it->second.size(), *len - 1);
+    if (copy_len > 0) {
+        std::memcpy(out_value, it->second.c_str(), copy_len);
+    }
     out_value[copy_len] = '\0';
     *len = it->second.size() + 1;
     return ESP_OK;

@@ -136,7 +136,13 @@ int i2c_master_receive(i2c_master_dev_handle_t dev_handle, uint8_t* data, size_t
     if (transmit_state.receive_should_fail || !transmit_state.read_reg_valid) {
         return ESP_ERR_INVALID_ARG;
     }
-    data[0] = transmit_state.read_reg_value;
+    if (size == 1) {
+        data[0] = transmit_state.read_reg_value;
+    } else {
+        for (size_t i = 0; i < size; i++) {
+            data[i] = transmit_state.read_reg_value;
+        }
+    }
     return ESP_OK;
 }
 

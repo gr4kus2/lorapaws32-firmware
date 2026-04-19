@@ -8,6 +8,7 @@ void set_u8(const char* key, uint8_t value);
 void set_str(const char* key, const char* value);
 void set_init_erased(bool erased);
 void set_initialize_should_fail(bool fail);
+bool was_erase_called();
 }
 
 using namespace mock_nvs;
@@ -32,6 +33,8 @@ TEST_CASE("Config initialization", "[config]") {
         set_initialize_should_fail(true);
         set_init_erased(false);
         esp_err_t ret = Config::init();
+        REQUIRE(ret == ESP_OK);
+        REQUIRE(was_erase_called());
     }
 }
 

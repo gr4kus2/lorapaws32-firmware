@@ -7,6 +7,7 @@ static int unit_id = 0;
 static int channel_configured = -1;
 static int next_raw_value = 2048;
 static bool read_should_fail = false;
+static adc_oneshot_unit_handle_t unit_handle = nullptr;
 
 void reset_adc_mock() {
     initialized = false;
@@ -14,6 +15,7 @@ void reset_adc_mock() {
     channel_configured = -1;
     next_raw_value = 2048;
     read_should_fail = false;
+    unit_handle = nullptr;
 }
 
 void set_next_raw_value(int value) {
@@ -32,6 +34,10 @@ bool is_initialized() {
     return initialized;
 }
 
+adc_oneshot_unit_handle_t get_unit_handle() {
+    return unit_handle;
+}
+
 }
 
 extern "C" {
@@ -43,7 +49,8 @@ int adc_oneshot_new_unit(const adc_oneshot_unit_init_cfg_t* init_config, adc_one
     }
     initialized = true;
     unit_id = init_config->unit_id;
-    *out_handle = &initialized;
+    unit_handle = &unit_handle;
+    *out_handle = unit_handle;
     return ESP_OK;
 }
 
