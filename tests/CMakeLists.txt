@@ -27,12 +27,20 @@ if(ENABLE_COVERAGE)
     find_program(GCOV gcov)
     if(GCOV)
         enable_testing()
+
+        set(COVERAGE_TEST_TARGETS)
+        foreach(target test_nmea_parser test_button_handler test_led_driver test_lora_driver test_ble test_geofence test_gps_geofence test_config)
+            if(TARGET ${target})
+                list(APPEND COVERAGE_TEST_TARGETS ${target})
+            endif()
+        endforeach()
+
         add_custom_target(coverage
             COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
             COMMAND lcov --directory ${CMAKE_BINARY_DIR} --capture --output-file coverage.info
             COMMAND lcov --remove coverage.info '*/_deps/*' '*/tests/*' --output-file coverage.filtered.info
             COMMAND lcov --list coverage.filtered.info
-            DEPENDS test_nmea_parser test_button_handler test_led_driver test_lora_driver test_ble test_geofence test_gps_geofence test_config
+            DEPENDS ${COVERAGE_TEST_TARGETS}
             WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
             COMMENT "Generate code coverage report"
         )

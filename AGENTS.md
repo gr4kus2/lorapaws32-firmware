@@ -53,6 +53,7 @@ See the `.agents/` folder for detailed guidelines:
 
 - `.agents/guides/build.md` - Build commands and CI
 - `.agents/guides/testing.md` - Unit testing
+- `.agents/guides/git-auth.md` - SSH agent and git authentication
 - `.agents/rules/git.md` - Git workflow
 - `.agents/rules/github.md` - GitHub workflow
 - `.agents/rules/workflow.md` - Agent workflow rules
