@@ -1,0 +1,27 @@
+# Build artifacts
+build/
+sdkconfig
+sdkconfig.old
+*.pyc
+__pycache__/
+
+# ESP-IDF
+deps/
+tools/esp_app_trace/
+tools/kconfig/
+
+# Test builds
+tests/build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
