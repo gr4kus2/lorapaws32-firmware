@@ -19,10 +19,9 @@
 
     ```bash
     markdownlint-cli2 "**/*.md" \
-      "!firmware/tests/build/**" \
-      "!firmware/build/**" \
+      "!tests/build/**" \
+      "!build/**" \
       "!third_party/**" \
-      "!docs/plans/**" \
       "!.opencode/**"
     ```
 
