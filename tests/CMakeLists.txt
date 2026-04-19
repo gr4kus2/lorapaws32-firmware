@@ -28,10 +28,10 @@ if(ENABLE_COVERAGE)
     if(GCOV)
         enable_testing()
 
-        set(COVERAGE_TEST_TARGETS "")
+        set(COVERAGE_TEST_TARGETS)
         foreach(target test_nmea_parser test_button_handler test_led_driver test_lora_driver test_ble test_geofence test_gps_geofence test_config)
             if(TARGET ${target})
-                list(APPEND COVERAGE_TEST_TARGETS $<TARGET_FILE:${target}>)
+                list(APPEND COVERAGE_TEST_TARGETS ${target})
             endif()
         endforeach()
 
