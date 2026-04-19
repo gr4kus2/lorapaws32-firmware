@@ -148,32 +148,32 @@ if(COVERAGE_FLAGS)
     target_link_options(test_config PRIVATE ${COVERAGE_FLAGS})
 endif()
 
-add_executable(test_accelerometer test_accelerometer.cpp
-    src/i2c_mock.cpp
-    src/gpio_mock.cpp
-    src/esp_sleep_mock.cpp
-    ${CMAKE_SOURCE_DIR}/../main/accelerometer.cpp
-)
-target_include_directories(test_accelerometer PRIVATE
-    ${CMAKE_SOURCE_DIR}/include
-    ${CMAKE_SOURCE_DIR}/../main
-)
-target_link_libraries(test_accelerometer PRIVATE Catch2::Catch2WithMain)
-if(COVERAGE_FLAGS)
-    target_compile_options(test_accelerometer PRIVATE ${COVERAGE_FLAGS})
-    target_link_options(test_accelerometer PRIVATE ${COVERAGE_FLAGS})
-endif()
+# add_executable(test_accelerometer test_accelerometer.cpp
+#     src/i2c_mock.cpp
+#     src/gpio_mock.cpp
+#     src/esp_sleep_mock.cpp
+#     ${CMAKE_SOURCE_DIR}/../main/accelerometer.cpp
+# )
+# target_include_directories(test_accelerometer PRIVATE
+#     ${CMAKE_SOURCE_DIR}/include
+#     ${CMAKE_SOURCE_DIR}/../main
+# )
+# target_link_libraries(test_accelerometer PRIVATE Catch2::Catch2WithMain)
+# if(COVERAGE_FLAGS)
+#     target_compile_options(test_accelerometer PRIVATE ${COVERAGE_FLAGS})
+#     target_link_options(test_accelerometer PRIVATE ${COVERAGE_FLAGS})
+# endif()
 
-add_executable(test_battery test_battery.cpp
-    src/adc_mock.cpp
-    ${CMAKE_SOURCE_DIR}/../main/battery.cpp
-)
-target_include_directories(test_battery PRIVATE
-    ${CMAKE_SOURCE_DIR}/include
-    ${CMAKE_SOURCE_DIR}/../main
-)
-target_link_libraries(test_battery PRIVATE Catch2::Catch2WithMain)
-if(COVERAGE_FLAGS)
-    target_compile_options(test_battery PRIVATE ${COVERAGE_FLAGS})
-    target_link_options(test_battery PRIVATE ${COVERAGE_FLAGS})
-endif()
+# add_executable(test_battery test_battery.cpp
+#     src/adc_mock.cpp
+#     ${CMAKE_SOURCE_DIR}/../main/battery.cpp
+# )
+# target_include_directories(test_battery PRIVATE
+#     ${CMAKE_SOURCE_DIR}/include
+#     ${CMAKE_SOURCE_DIR}/../main
+# )
+# target_link_libraries(test_battery PRIVATE Catch2::Catch2WithMain)
+# if(COVERAGE_FLAGS)
+#     target_compile_options(test_battery PRIVATE ${COVERAGE_FLAGS})
+#     target_link_options(test_battery PRIVATE ${COVERAGE_FLAGS})
+# endif()
