@@ -8,12 +8,18 @@ typedef int i2c_port_t;
 typedef void* i2c_master_bus_handle_t;
 typedef void* i2c_master_dev_handle_t;
 
-#define I2C_NUM_0 0
-#define I2C_NUM_1 1
-#define I2C_ADDR_BIT_LEN_7 0
-#define I2C_CLK_SRC_DEFAULT 0
-#define pdMS_TO_TICKS(x) ((x) / portTICK_PERIOD_MS)
-#define portTICK_PERIOD_MS 1
+enum {
+    I2C_NUM_0 = 0,
+    I2C_NUM_1 = 1,
+    I2C_ADDR_BIT_LEN_7 = 0,
+    I2C_CLK_SRC_DEFAULT = 0,
+};
+
+static constexpr int portTICK_PERIOD_MS = 1;
+
+constexpr inline TickType_t pdMS_TO_TICKS(int x) {
+    return x / portTICK_PERIOD_MS;
+}
 
 typedef struct {
     int i2c_port;
