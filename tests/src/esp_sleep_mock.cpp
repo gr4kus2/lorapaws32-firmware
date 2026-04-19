@@ -1,4 +1,5 @@
 #include "esp_sleep.h"
+#include "esp_err.h"
 
 namespace mock_esp_sleep {
 
@@ -39,17 +40,17 @@ esp_sleep_source_t esp_sleep_get_wakeup_causes(void) {
     return wakeup_causes;
 }
 
-int esp_sleep_enable_gpio_wakeup(void) {
+esp_err_t esp_sleep_enable_gpio_wakeup(void) {
     using namespace mock_esp_sleep;
     gpio_wakeup_enabled = true;
-    return 0;
+    return ESP_OK;
 }
 
-int gpio_wakeup_enable(gpio_num_t gpio_num, int intr_type) {
+esp_err_t gpio_wakeup_enable(gpio_num_t gpio_num, int intr_type) {
     using namespace mock_esp_sleep;
     last_wakeup_gpio = gpio_num;
     last_wakeup_intr_type = intr_type;
-    return 0;
+    return ESP_OK;
 }
 
 }

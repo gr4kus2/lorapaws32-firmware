@@ -2,6 +2,7 @@
 #define TEST_MOCKS_ESP_SLEEP_H
 
 #include <stdint.h>
+#include "esp_err.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,8 +17,8 @@ typedef int gpio_num_t;
 #define GPIO_INTR_HIGH_LEVEL 1
 
 esp_sleep_source_t esp_sleep_get_wakeup_causes(void);
-int esp_sleep_enable_gpio_wakeup(void);
-int gpio_wakeup_enable(gpio_num_t gpio_num, int intr_type);
+esp_err_t esp_sleep_enable_gpio_wakeup(void);
+esp_err_t gpio_wakeup_enable(gpio_num_t gpio_num, int intr_type);
 
 #ifdef __cplusplus
 }
