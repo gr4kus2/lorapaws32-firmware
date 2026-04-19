@@ -549,10 +549,11 @@ LoRaDriver::write_reg (uint8_t addr, const uint8_t* data, size_t len) {
 	trans.addr = addr;
 	trans.length = len * 8;
 	trans.rxlength = 0;
-	trans.tx_buffer = data;
 
 	if (len == 0) {
-		trans.flags = SPI_TRANS_USE_TXDATA;
+		trans.tx_buffer = nullptr;
+	} else {
+		trans.tx_buffer = data;
 	}
 
 	ESP_ERROR_CHECK (spi_device_transmit (spi_, &trans));
