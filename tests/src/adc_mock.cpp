@@ -2,20 +2,21 @@
 
 namespace mock_adc {
 
-static bool initialized = false;
-static int unit_id = 0;
+struct UnitState {
+    bool initialized = false;
+    int unit_id = 0;
+};
+
+static UnitState unit_state;
 static int channel_configured = -1;
 static int next_raw_value = 2048;
 static bool read_should_fail = false;
-static adc_oneshot_unit_handle_t unit_handle = nullptr;
 
 void reset_adc_mock() {
-    initialized = false;
-    unit_id = 0;
+    unit_state = UnitState{};
     channel_configured = -1;
     next_raw_value = 2048;
     read_should_fail = false;
-    unit_handle = nullptr;
 }
 
 void set_next_raw_value(int value) {
@@ -31,11 +32,7 @@ int get_last_channel() {
 }
 
 bool is_initialized() {
-    return initialized;
-}
-
-adc_oneshot_unit_handle_t get_unit_handle() {
-    return unit_handle;
+    return unit_state.initialized;
 }
 
 }
@@ -47,10 +44,9 @@ int adc_oneshot_new_unit(const adc_oneshot_unit_init_cfg_t* init_config, adc_one
     if (init_config == nullptr || out_handle == nullptr) {
         return ESP_ERR_INVALID_ARG;
     }
-    initialized = true;
-    unit_id = init_config->unit_id;
-    unit_handle = &unit_handle;
-    *out_handle = unit_handle;
+    unit_state.initialized = true;
+    unit_state.unit_id = init_config->unit_id;
+    *out_handle = &unit_state;
     return ESP_OK;
 }
 
@@ -80,7 +76,7 @@ int adc_oneshot_read(adc_oneshot_unit_handle_t handle, adc_channel_t channel, in
 int adc_oneshot_del_unit(adc_oneshot_unit_handle_t handle) {
     using namespace mock_adc;
     (void)handle;
-    initialized = false;
+    unit_state.initialized = false;
     return ESP_OK;
 }
 
