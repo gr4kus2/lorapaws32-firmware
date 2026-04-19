@@ -40,20 +40,24 @@ app_main (void) {
 	static Gps gps (UART_NUM_1);
 	esp_err_t gps_err = gps.init ();
 	if (gps_err != ESP_OK) {
-		ESP_LOGE (TAG, "GPS init failed: %s", esp_err_to_name (gps_err));
+		ESP_LOGW (TAG, "GPS init failed (not connected?): %s", esp_err_to_name (gps_err));
 	}
 
 	static LoRaDriver lora (spi_host_device_t::SPI2_HOST, BOARD_LORA_MOSI_PIN, BOARD_LORA_MISO_PIN,
 							BOARD_LORA_SCK_PIN, BOARD_LORA_NSS_PIN, BOARD_LORA_RESET_PIN,
 							BOARD_LORA_BUSY_PIN, BOARD_LORA_DIO1_PIN);
-	ESP_ERROR_CHECK (lora.init ());
+	esp_err_t lora_err = lora.init ();
+	if (lora_err != ESP_OK) {
+		ESP_LOGE (TAG, "LoRa init failed: %s", esp_err_to_name (lora_err));
+	}
 
 	static Accelerometer accel (I2C_NUM_0, BOARD_ACCEL_INT_PIN);
 	esp_err_t accel_err = accel.init ();
 	if (accel_err != ESP_OK) {
-		ESP_LOGE (TAG, "Accelerometer init failed: %s", esp_err_to_name (accel_err));
+		ESP_LOGW (TAG, "Accelerometer init failed (not connected?): %s", esp_err_to_name (accel_err));
+	} else {
+		accel.enable_motion_interrupt (2000);
 	}
-	ESP_ERROR_CHECK (accel.enable_motion_interrupt (2000));
 
 	static BleServer ble;
 	ESP_ERROR_CHECK (ble.init ());
