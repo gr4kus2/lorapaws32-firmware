@@ -1,3 +1,23 @@
+/**
+ * @file accelerometer.hpp
+ * @brief Driver for LIS3DH 3-axis accelerometer via I2C
+ *
+ * Interfaces with ST LIS3DH accelerometer over I2C at 400kHz.
+ * Features:
+ * - Configurable motion detection threshold interrupt
+ * - 2G/4G/8G/16G scale ranges
+ * - High-resolution mode support
+ * - Wake-on-motion capability for deep sleep exit
+ *
+ * I2C address: 0x19 (LIS3DH default)
+ *
+ * @note This driver uses the ESP-IDF I2C master driver to communicate
+ *       with the LIS3DH 3-axis accelerometer. The LIS3DH uses a standard
+ *       I2C interface with 7-bit addressing. All register access is
+ *       performed with 100ms timeouts to ensure robustness. The driver
+ *       supports both polling and interrupt-driven motion detection.
+ */
+
 #pragma once
 
 #include "driver/gpio.h"
@@ -61,6 +81,23 @@ class Accelerometer {
 
 	static esp_err_t init (i2c_port_t i2c_port, gpio_num_t int_pin);
 	esp_err_t init ();
+	/**
+	 * @brief Enable motion detection interrupt
+	 *
+	 * Configures the LIS3DH to generate an interrupt when motion exceeds
+	 * the specified threshold. The threshold is specified in milligrams (mg)
+	 * and is automatically converted to the appropriate register value.
+	 *
+	 * The interrupt is configured as follows:
+	 * - Triggered on high acceleration on any axis (X, Y, or Z)
+	 * - Routed to INT1 pin for GPIO wake capability
+	 * - Latched interrupt mode to ensure event capture
+	 * - ODR set to 400Hz for responsive detection
+	 *
+	 * @param threshold_mg Motion threshold in milligrams (1-1000mg).
+	 *        Values above 127000mg are clamped to max register value.
+	 * @return ESP_OK on success, error code on failure
+	 */
 	esp_err_t enable_motion_interrupt (uint16_t threshold_mg);
 	esp_err_t clear_interrupt ();
 	bool has_motion ();

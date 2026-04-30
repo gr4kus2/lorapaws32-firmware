@@ -1,3 +1,26 @@
+/**
+ * @file ble.hpp
+ * @brief BLE server for location data and geofence alerts
+ *
+ * Implements a BLE GATT server with:
+ * - Location characteristic (0x2A67): Lat/lon/altitude/timestamp
+ * - Device name characteristic (0x2A99): Configurable device name
+ * - Alert characteristic (0x2A06): Geofence breach notifications
+ *
+ * Designed as fallback when LoRa transmission fails.
+ * Uses mutex-protected concurrent access to BLE stack.
+ *
+ * @note BLE GATT server exposing three characteristics for pet tracking:
+ *       - Location (UUID 0x2A67): 17-byte packed struct with GPS coordinates,
+ *         altitude, timestamp, and validity flag. Clients read current location
+ *         or receive notifications when location updates.
+ *       - Name (UUID 0x2A99): Up to 31-byte device name, read/write capable.
+ *         Allows user-customizable pet tracker identification.
+ *       - Alert (UUID 0x2A06): 18-byte alert payload sent via notifications
+ *         when geofence breach occurs. Contains alert type, zone index, and
+ *         location at time of breach.
+ */
+
 #pragma once
 
 #include "esp_bt.h"

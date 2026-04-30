@@ -1,3 +1,22 @@
+/**
+ * @file battery.hpp
+ * @brief Battery voltage monitoring via ADC
+ *
+ * Reads battery voltage through voltage divider (100k/100k) to ADC.
+ * Converts reading to percentage using linear interpolation:
+ * - 3000mV = 0% (empty)
+ * - 4200mV = 100% (full)
+ *
+ * ADC reference: 1100mV, resolution: 4095 counts (12-bit)
+ *
+ * @note The battery ADC driver uses a voltage divider (R1=100k, R2=100k) to scale
+ * the LiPo battery voltage (3.0V-4.2V) into the ESP32 ADC input range. The 1:2
+ * divider ratio allows measurement up to ~4.4V while the 1100mV internal reference
+ * provides stable readings independent of supply voltage fluctuations. ADC attenuation
+ * of 12dB extends the input range to approximately 3.3V, accommodating the divided
+ * battery voltage safely.
+ */
+
 #pragma once
 
 #include "esp_adc/adc_oneshot.h"

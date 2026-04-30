@@ -1,3 +1,19 @@
+/**
+ * @file nmea_parser.hpp
+ * @brief NMEA sentence parsing for GPS modules
+ *
+ * Parses u-blox NMEA sentences (GGA and RMC only):
+ * - GGA: Fix data (lat, lon, altitude, satellites, fix quality)
+ * - RMC: Recommended minimum (lat, lon, speed, course)
+ *
+ * Features:
+ * - Checksum validation
+ * - Comma-separated field extraction
+ * - Inline functions for zero-overhead performance
+ *
+ * Example sentence: $GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,47.0,M*47
+ */
+
 #ifndef NMEA_PARSER_HPP
 #define NMEA_PARSER_HPP
 

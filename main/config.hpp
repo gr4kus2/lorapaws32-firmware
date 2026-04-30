@@ -1,3 +1,33 @@
+/**
+ * @file config.hpp
+ * @brief Persistent configuration via ESP-IDF NVS
+ *
+ * Stores tracker configuration in non-volatile storage (NVS):
+ * - Device ID (32-bit identifier)
+ * - Sleep intervals (moving vs stationary)
+ * - LoRa TX power and spreading factor
+ * - Device name (BLE advertising)
+ * - Up to 4 geofence zones (circle only)
+ *
+ * Defaults applied on first boot or if NVS read fails.
+ * Thread-safe: NVS uses its own mutex internally.
+ *
+ * @note Configuration is stored in NVS namespace "tracker_config" with
+ *       individual keys for each setting (e.g., "device_id", "sleep_interval",
+ *       "tx_power", "spreading_factor", "device_name", "zone_count", and
+ *       dynamic keys like "zone0_lat", "zone0_lon", "zone0_rad", "zone0_name").
+ *       On first boot or when NVS keys are missing, hardcoded defaults are used:
+ *       - Device ID: 0x12345678 (must be unique per device)
+ *       - Sleep interval: 300000ms (5 minutes when moving)
+ *       - Stationary interval: 600000ms (10 minutes when not moving)
+ *       - TX power: 22dBm (maximum allowed for SX1262)
+ *       - Spreading factor: 7 (SF7 for fastest data rate)
+ *       - Device name: "PetTracker" (for BLE advertising)
+ *       - Geofence zones: One default "Home" zone at lat/lon 0, radius 100m
+ *       Settings persist across reboots and deep sleep cycles. NVS handles
+ *       wear leveling internally; no explicit erase needed for updates.
+ */
+
 #pragma once
 
 #include "esp_err.h"

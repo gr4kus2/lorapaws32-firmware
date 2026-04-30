@@ -1,3 +1,28 @@
+/**
+ * @file gpio_driver.hpp
+ * @brief Base GPIO pin access class
+ *
+ * Provides low-level GPIO operations:
+ * - Digital input reading
+ * - Direction (mode) configuration
+ *
+ * Base class for LED driver and other GPIO-controlled peripherals.
+ *
+ * @note This is the GPIO abstraction layer for the LoRaPaws32 pet tracker.
+ *       All GPIO operations go through this driver to ensure consistent
+ *       pin configuration and error handling.
+ *
+ *       GPIO read/write operations:
+ *       - Write: Use gpio_set_level() after configuring pin as OUTPUT
+ *       - Read: Use gpio_get_level() for pins configured as INPUT
+ *
+ *       Pin configuration guidelines:
+ *       - Output pins: No pull-up/down (driven actively)
+ *       - Input pins: Use internal pull-up for buttons/switches
+ *       - Interrupt pins: Configure trigger edge in application
+ *       - Shared pins: Reconfigure mode as needed at runtime
+ */
+
 #pragma once
 
 #include "driver/gpio.h"

@@ -20,6 +20,8 @@ Accelerometer::init (i2c_port_t i2c_port, gpio_num_t int_pin) {
 	s_i2c_port = i2c_port;
 	s_int_pin = int_pin;
 
+	// Configure I2C master bus for LIS3DH communication
+	// Bus runs at 400kHz with internal pullups enabled
 	i2c_master_bus_config_t bus_conf = {
 		.i2c_port = i2c_port,
 		.sda_io_num = BOARD_ACCEL_SDA_PIN,
@@ -39,6 +41,8 @@ Accelerometer::init (i2c_port_t i2c_port, gpio_num_t int_pin) {
 		return ret;
 	}
 
+	// Add LIS3DH device to I2C bus with 7-bit address 0x19
+	// SCL clock: 400kHz, ACK checking enabled for reliability
 	i2c_device_config_t dev_conf = {
 		.dev_addr_length = I2C_ADDR_BIT_LEN_7,
 		.device_address = LIS3DH_I2C_ADDR,
@@ -59,6 +63,8 @@ Accelerometer::init (i2c_port_t i2c_port, gpio_num_t int_pin) {
 
 esp_err_t
 Accelerometer::init () {
+	// Verify LIS3DH chip identity via WHOAMI register (0x0F)
+	// Expected value is 0x33 for LIS3DH
 	uint8_t whoami = 0;
 	esp_err_t ret = read_reg (0x0F, whoami);
 	if (ret != ESP_OK) {
@@ -71,33 +77,39 @@ Accelerometer::init () {
 		return ESP_ERR_NOT_FOUND;
 	}
 
+	// Reset CTRL_REG1 to power-down mode before reconfiguring
 	ret = write_reg (LIS3DH_REG_CTRL_REG1, 0x00);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Enable X, Y, Z axes and set ODR to 400Hz (bits 0-3 = 0x07)
 	ret = write_reg (LIS3DH_REG_CTRL_REG1,
 					 LIS3DH_CTRL_REG1_XEN | LIS3DH_CTRL_REG1_YEN | LIS3DH_CTRL_REG1_ZEN | 0x07);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Disable high-pass filter and reference mode
 	ret = write_reg (LIS3DH_REG_CTRL_REG2, 0x00);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Disable INT1 routing (will be configured in enable_motion_interrupt)
 	ret = write_reg (LIS3DH_REG_CTRL_REG3, 0x00);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Configure: Block Data Update, High Resolution, 2G scale
 	ret = write_reg (LIS3DH_REG_CTRL_REG4,
 					 LIS3DH_CTRL_REG4_BDU | LIS3DH_CTRL_REG4_HR | LIS3DH_CTRL_REG4_SCALE_2G);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Disable FIFO and interrupt latching
 	ret = write_reg (LIS3DH_REG_CTRL_REG5, 0x00);
 	if (ret != ESP_OK) {
 		return ret;
@@ -120,39 +132,48 @@ Accelerometer::init () {
 
 esp_err_t
 Accelerometer::enable_motion_interrupt (uint16_t threshold_mg) {
+	// Ensure sensor is running: enable all axes at 400Hz ODR
 	uint8_t odr = 0x07;
 	esp_err_t ret = write_reg (LIS3DH_REG_CTRL_REG1, LIS3DH_CTRL_REG1_XEN | LIS3DH_CTRL_REG1_YEN
-														 | LIS3DH_CTRL_REG1_ZEN | odr);
+													 | LIS3DH_CTRL_REG1_ZEN | odr);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Route INT1 interrupt signal to INT1 pin for GPIO wake capability
 	ret = write_reg (LIS3DH_REG_CTRL_REG3, LIS3DH_CTRL_REG3_I1_INT1);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Convert threshold from milligrams to register value (1 LSB = ~16mg at 2G scale)
+	// Formula: threshold_reg = (threshold_mg * 128) / 1000
 	uint8_t threshold = ((uint32_t)threshold_mg * 128) / 1000;
+	// Clamp threshold to max register value (7-bit signed: 0-127)
 	if (threshold > 127) {
 		threshold = 127;
 	}
 
+	// Write threshold to INT1_THS register (0x32)
 	ret = write_reg (LIS3DH_REG_INT1_THS, threshold);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Set interrupt duration to 0 (immediate trigger on threshold crossing)
 	ret = write_reg (LIS3DH_REG_INT1_DURATION, 0x00);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Configure interrupt for high acceleration on X, Y, or Z axis
 	ret = write_reg (LIS3DH_REG_INT1_CFG,
 					 LIS3DH_INT_CFG_XHIE | LIS3DH_INT_CFG_YHIE | LIS3DH_INT_CFG_ZHIE);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Enable latched interrupt mode to ensure event is captured
 	ret = write_reg (LIS3DH_REG_CTRL_REG5, LIS3DH_CTRL_REG5_LIR_INT1);
 	if (ret != ESP_OK) {
 		return ret;
@@ -165,6 +186,7 @@ Accelerometer::enable_motion_interrupt (uint16_t threshold_mg) {
 
 esp_err_t
 Accelerometer::clear_interrupt () {
+	// Reading INT1_SRC register (0x31) automatically clears the interrupt latch
 	uint8_t src = 0;
 	return read_reg (LIS3DH_REG_INT1_SRC, src);
 }
@@ -176,16 +198,19 @@ Accelerometer::has_motion () {
 
 esp_err_t
 Accelerometer::read_axis (int16_t& x, int16_t& y, int16_t& z) {
+	// Read X axis data from OUT_X_L (0x28) and OUT_X_H (0x29) registers
 	esp_err_t ret = read_reg16 (0x28, x);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Read Y axis data from OUT_Y_L (0x2A) and OUT_Y_H (0x2B) registers
 	ret = read_reg16 (0x2A, y);
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Read Z axis data from OUT_Z_L (0x2C) and OUT_Z_H (0x2D) registers
 	ret = read_reg16 (0x2C, z);
 	if (ret != ESP_OK) {
 		return ret;
@@ -229,10 +254,13 @@ is_valid_register (uint8_t reg) {
 
 esp_err_t
 Accelerometer::write_reg (uint8_t reg, uint8_t value) {
+	// Validate register address before access to prevent writes to reserved areas
 	if (!is_valid_register (reg)) {
 		ESP_LOGE (TAG, "Invalid register address: 0x%02x", reg);
 		return ESP_ERR_INVALID_ARG;
 	}
+	// I2C write transaction: first byte is register address, second is value
+	// Timeout: 100ms to ensure robustness under load
 	uint8_t data[2] = { reg, value };
 
 	return i2c_master_transmit (s_i2c_device_handle, data, 2, pdMS_TO_TICKS (100));
@@ -240,20 +268,25 @@ Accelerometer::write_reg (uint8_t reg, uint8_t value) {
 
 esp_err_t
 Accelerometer::read_reg (uint8_t reg, uint8_t& value) {
+	// Validate register address before access
 	if (!is_valid_register (reg)) {
 		ESP_LOGE (TAG, "Invalid register address: 0x%02x", reg);
 		return ESP_ERR_INVALID_ARG;
 	}
+	// I2C read requires two phases: transmit register address, then receive data
 	esp_err_t ret = i2c_master_transmit (s_i2c_device_handle, &reg, 1, pdMS_TO_TICKS (100));
 	if (ret != ESP_OK) {
 		return ret;
 	}
 
+	// Read single byte from device with 100ms timeout
 	return i2c_master_receive (s_i2c_device_handle, &value, 1, pdMS_TO_TICKS (100));
 }
 
 esp_err_t
 Accelerometer::read_reg16 (uint8_t reg, int16_t& value) {
+	// Read 16-bit value by combining two consecutive registers (little-endian)
+	// Low byte at reg, high byte at reg+1
 	uint8_t low = 0;
 	uint8_t high = 0;
 
@@ -262,6 +295,7 @@ Accelerometer::read_reg16 (uint8_t reg, int16_t& value) {
 		return ret;
 	}
 
+	// Validate high byte register address before reading
 	if (!is_valid_register (reg + 1)) {
 		ESP_LOGE (TAG, "Invalid register address for high byte: 0x%02x", reg + 1);
 		return ESP_ERR_INVALID_ARG;
@@ -272,6 +306,7 @@ Accelerometer::read_reg16 (uint8_t reg, int16_t& value) {
 		return ret;
 	}
 
+	// Combine high and low bytes into signed 16-bit value
 	value = static_cast<int16_t> ((high << 8) | low);
 	return ESP_OK;
 }

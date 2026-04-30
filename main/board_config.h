@@ -1,13 +1,28 @@
 #pragma once
 
 /**
+ * @file board_config.h
  * @brief Board pin configuration for ESP32-S3 and ESP32-C6
  *
- * Pin assignments for:
- * - Status LED
- * - Push button
- * - GPS UART (TX/RX)
- * - LoRa SX1262 SPI (MOSI/MISO/SCK/NSS/RESET/BUSY/DIO1)
+ * Hardware abstraction layer defining GPIO pin assignments for the LoRaPaws32
+ * pet tracker. Pin mappings differ between ESP32-S3 (primary) and ESP32-C6
+ * (alternate) targets to accommodate different chip capabilities and PCB layouts.
+ *
+ * @note Conditional compilation:
+ * This header uses CONFIG_IDF_TARGET_* macros from sdkconfig to select
+ * the appropriate pin mapping at compile time. Ensure your sdkconfig
+ * is properly configured via `idf.py set-target esp32s3` or `idf.py set-target esp32c6`.
+ *
+ * Pin groups documented:
+ * - **System**: Status LED, push button, watchdog
+ * - **GPS**: UART interface (TX/RX) and power control via MOSFET
+ * - **LoRa SX1262**: SPI bus (MOSI/MISO/SCK), chip control (NSS/RESET/BUSY/DIO1)
+ * - **Accelerometer (LIS3DH)**: I2C bus (SDA/SCL) and motion interrupt
+ * - **Battery**: Voltage monitoring via ADC with resistor divider
+ *
+ * @warning GPIO conflicts:
+ * Some pins have special functions at boot (strapping pins) or are reserved
+ * for flash/psram on ESP32-S3. The pin assignments here avoid these conflicts.
  */
 
 #include <sdkconfig.h>

@@ -14,7 +14,8 @@ tools/kconfig/
 tests/build/
 
 # IDE
-.vscode/
+.vscode/*
+!.vscode/c_cpp_properties.json
 .idea/
 *.swp
 *.swo

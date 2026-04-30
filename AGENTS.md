@@ -57,6 +57,7 @@ See the `.agents/` folder for detailed guidelines:
 - `.agents/rules/git.md` - Git workflow
 - `.agents/rules/github.md` - GitHub workflow
 - `.agents/rules/workflow.md` - Agent workflow rules
+- `.agents/rules/cpp.md` - **C++ Core Guidelines compliance**
 
 ## Contract Documents
 

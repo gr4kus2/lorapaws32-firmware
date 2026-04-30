@@ -61,6 +61,11 @@ struct LoRaPacket {
 
 /**
  * @brief Driver for SX1262 LoRa transceiver via SPI
+ *
+ * @note This class wraps the SX1262 LoRa transceiver over SPI interface.
+ *       The SX1262 is a 915 MHz ISM band transceiver supporting LoRa modulation.
+ *       Supported operations: TX (transmit), RX (receive), CAD (Channel Activity Detection).
+ *       DIO1 interrupt is used for async event notification (TX_DONE, RX_DONE, CAD events).
  */
 class LoRaDriver {
   public:

@@ -3,6 +3,8 @@
 
 static const char* TAG = "config";
 
+// Creates a default "Home" zone centered at 0,0 with 100m radius.
+// Used when no zones are configured in NVS (first boot scenario).
 static void
 set_default_zones (TrackerConfig& config) {
 	config.zone_count = 1;
@@ -14,6 +16,8 @@ set_default_zones (TrackerConfig& config) {
 
 esp_err_t
 Config::init () {
+	// Attempt NVS initialization. If partition layout changed or no free pages,
+	// erase and reinitialize. This handles firmware updates that change NVS layout.
 	esp_err_t ret = nvs_flash_init ();
 	if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
 		ESP_LOGW (TAG, "NVS partition was truncated, erasing and reinitializing");
@@ -30,12 +34,16 @@ Config::init () {
 esp_err_t
 Config::load (TrackerConfig& config) {
 	nvs_handle_t handle;
+	// NVS key naming convention: lowercase with underscores for single values,
+	// "zone{N}_lat/lon/rad/name" pattern for geofence zone components.
 	esp_err_t ret = nvs_open (NVS_NS, NVS_READONLY, &handle);
 	if (ret != ESP_OK) {
 		ESP_LOGE (TAG, "Failed to open NVS namespace: %s", esp_err_to_name (ret));
 		return ret;
 	}
 
+	// Track if any value was successfully read from NVS. If all reads fail,
+	// likely first boot or NVS corrupted. Defaults applied for each missing key.
 	bool any_read_ok = false;
 
 	ret = get_u32 (handle, "device_id", config.device_id);
@@ -87,6 +95,8 @@ Config::load (TrackerConfig& config) {
 		config.zone_count = 0;
 	}
 
+	// Load geofence zones from NVS. Each zone has 4 keys: lat, lon, radius, name.
+	// Zone count determines how many to attempt reading; silently skip missing zone data.
 	for (uint8_t i = 0; i < config.zone_count && i < MAX_GEOFENCE_ZONES; i++) {
 		char key[16];
 		snprintf (key, sizeof (key), "zone%d_lat", i);
@@ -111,6 +121,8 @@ Config::load (TrackerConfig& config) {
 		get_str (handle, key, config.zones[i].name, sizeof (config.zones[i].name));
 	}
 
+	// If no zones configured, apply default "Home" zone. Ensures at least
+	// one zone exists for geofence logic to reference.
 	if (config.zone_count == 0) {
 		set_default_zones (config);
 	}
@@ -140,6 +152,8 @@ Config::save (const TrackerConfig& config) {
 		return ret;
 	}
 
+	// Write all config values to NVS. Any failure aborts the entire save operation.
+	// NVS handles wear leveling automatically; writes go to free pages.
 	ret = set_u32 (handle, "device_id", config.device_id);
 	if (ret != ESP_OK) {
 		goto cleanup;
@@ -175,6 +189,8 @@ Config::save (const TrackerConfig& config) {
 		goto cleanup;
 	}
 
+	// Save each configured geofence zone. Zone keys follow "zone{N}_lat/lon/rad/name" pattern.
+	// Only zones up to zone_count are persisted; others remain stale in NVS (harmless on reload).
 	for (uint8_t i = 0; i < config.zone_count && i < MAX_GEOFENCE_ZONES; i++) {
 		char key[16];
 		snprintf (key, sizeof (key), "zone%d_lat", i);
@@ -202,6 +218,7 @@ Config::save (const TrackerConfig& config) {
 		}
 	}
 
+	// Commit writes atomically. Until commit, changes are buffered in RAM only.
 	ret = nvs_commit (handle);
 	if (ret != ESP_OK) {
 		ESP_LOGE (TAG, "Failed to commit NVS: %s", esp_err_to_name (ret));
@@ -221,6 +238,8 @@ Config::get_device_id (uint32_t& device_id) {
 	if (ret != ESP_OK) {
 		return ret;
 	}
+	// Individual getters return ESP_ERR_NVS_NOT_FOUND if key missing.
+	// Callers must handle this; Config::load() applies defaults instead.
 	ret = get_u32 (handle, "device_id", device_id);
 	nvs_close (handle);
 	return ret;
@@ -382,6 +401,8 @@ esp_err_t
 Config::get_str (nvs_handle_t handle, const char* key, char* value, size_t max_len) {
 	size_t len = max_len;
 	esp_err_t ret = nvs_get_str (handle, key, value, &len);
+	// NVS string getter returns ESP_ERR_NVS_NOT_FOUND if key absent.
+	// For device_name specifically, fall back to default rather than propagating error.
 	if (ret == ESP_ERR_NVS_NOT_FOUND) {
 		strlcpy (value, DEFAULT_DEVICE_NAME, max_len);
 		return ESP_OK;

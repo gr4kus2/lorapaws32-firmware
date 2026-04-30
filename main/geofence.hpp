@@ -1,3 +1,28 @@
+/**
+ * @file geofence.hpp
+ * @brief Geofencing functions for location boundary detection
+ *
+ * @note Geofencing is the practice of defining virtual geographic
+ * boundaries that trigger an action when a device enters or exits
+ * the area. This implementation supports circular and polygonal zones
+ * for flexible boundary detection in pet tracking applications.
+ *
+ * @note Coordinate system:
+ * - Latitude: -90 to +90 degrees (equator to poles)
+ * - Longitude: -180 to +180 degrees (prime meridian)
+ * - Stored as int32_t scaled by 1e6 for fixed-point precision
+ *   without floating-point overhead on embedded systems
+ *
+ * Supports two zone types:
+ * - CircleZone: Center point + radius using Haversine formula for
+ *   great-circle distance on Earth's spherical surface
+ * - PolygonZone: Up to 16 vertices using ray casting algorithm to
+ *   determine if point lies within irregular boundaries
+ *
+ * Coordinates are stored as int32_t scaled by 1e6 (degrees * 1000000)
+ * for integer arithmetic precision.
+ */
+
 #pragma once
 
 #include <stdbool.h>
@@ -11,12 +36,24 @@ struct GeoPoint {
 	int32_t longitude; // degrees * 1e6
 };
 
+/**
+ * @brief Circular geofence zone defined by center point and radius
+ * @note Uses Haversine formula for great-circle distance calculation
+ *       on Earth's spherical surface, accounting for curvature
+ */
 struct CircleZone {
 	char name[31]; // Max 31 chars + null terminator for safety
 	GeoPoint center;
 	uint32_t radius_m; // meters
 };
 
+/**
+ * @brief Polygonal geofence zone defined by up to 16 vertices
+ * @note Uses ray casting algorithm to determine if point lies
+ *       within polygon boundaries. Supports irregular shapes
+ *       for complex geofence areas like parks or property lines.
+ * @note Minimum 3 vertices required for valid polygon
+ */
 struct PolygonZone {
 	char name[31];
 	GeoPoint vertices[16]; // max 16 vertices

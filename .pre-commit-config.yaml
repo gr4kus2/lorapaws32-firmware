@@ -46,5 +46,25 @@ repos:
   hooks:
   - id: clang-format
     types_or: [c++, c]
-    args: ['-style=file']
-    files: ^firmware/
+    args: ['-style=file', '-i']
+    files: ^main/
+    exclude: ^main/idf_component.yml
+
+# C++ static analysis
+- repo: local
+  hooks:
+  - id: clang-tidy
+    name: clang-tidy
+    entry: clang-tidy
+    language: system
+    types_or: [c++, c]
+    files: ^main/.*\.(cpp|hpp|c|h)$
+    exclude: ^main/idf_component.yml$
+    args:
+    - --config-file=.clang-tidy
+    - --
+    - -std=c++17
+    - -I./main
+    - -I./tests/include
+    pass_filenames: true
+    require_serial: true

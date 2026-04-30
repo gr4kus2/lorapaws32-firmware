@@ -1,3 +1,34 @@
+/**
+ * @file deep_sleep.hpp
+ * @brief Deep sleep utility for power management
+ *
+ * Provides static helper methods for:
+ * - Configuring timer and GPIO wake sources
+ * - Entering deep sleep mode
+ * - Querying wakeup cause after reset
+ *
+ * Default wakeup time: 60 seconds.
+ * Supports both ESP-IDF v4.x and v5.x APIs via version checks.
+ *
+ * @note Deep sleep wake source configuration:
+ * Wake sources must be enabled BEFORE entering deep sleep using the
+ * enable_* methods. Multiple wake sources can be active simultaneously.
+ * The ESP32 will wake from deep sleep when ANY enabled source triggers.
+ *
+ * Supported wake sources:
+ * - **Timer**: RTC-based wakeup after specified duration (default 60s).
+ *   Use enable_timer_wakeup() to configure. Low power consumption.
+ * - **Button**: External GPIO wakeup on button press (BOARD_BUTTON_PIN).
+ *   Configured via enable_gpio_wakeup() with ESP_EXT1_WAKEUP_ANY_LOW.
+ * - **GPIO**: General purpose EXT1 wakeup on any GPIO pin.
+ *   Supports ESP_EXT1_WAKEUP_ANY_LOW or ESP_EXT1_WAKEUP_ANY_HIGH modes.
+ * - **Accelerometer**: LIS3DH interrupt pin (BOARD_ACCEL_INT_PIN) for motion detection.
+ *   Connects to EXT1 wakeup system via enable_gpio_wakeup().
+ *
+ * After wakeup, use get_wakeup_cause() or the is_wakeup_caused_by_* helpers
+ * to determine which source triggered the reset.
+ */
+
 #ifndef DEEP_SLEEP_HPP
 #define DEEP_SLEEP_HPP
 

@@ -1,3 +1,20 @@
+/**
+ * @file state_machine.hpp
+ * @brief Pet tracker state machine definition
+ *
+ * State machine orchestrates:
+ * - GPS location acquisition with timeout handling
+ * - LoRa transmission with retry logic and BLE fallback
+ * - Deep sleep with configurable wake sources (timer/button/motion)
+ * - Geofence monitoring and alert generation
+ *
+ * State transitions:
+ *   INIT -> IDLE -> ACQUIRING_GPS -> TRANSMITTING -> DEEP_SLEEP -> (wake) -> IDLE
+ *                                                              |
+ *                                                              v
+ *                                                           ERROR (on TX failure)
+ */
+
 #pragma once
 
 #include "accelerometer.hpp"

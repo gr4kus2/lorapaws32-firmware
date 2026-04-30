@@ -1,3 +1,12 @@
+/**
+ * @file gps.hpp
+ * @brief GPS driver for NEO-6M module via UART
+ *
+ * Interfaces with u-blox NEO-6M GPS module over UART at 115200 baud.
+ * Parses NMEA GGA and RMC sentences to extract location data.
+ * Supports power control for energy-efficient deep sleep operation.
+ */
+
 #ifndef GPS_HPP
 #define GPS_HPP
 

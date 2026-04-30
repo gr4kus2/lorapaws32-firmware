@@ -1,3 +1,27 @@
+/**
+ * @file led_driver.hpp
+ * @brief LED on/off/toggle control
+ *
+ * Extends GpioDriver with LED-specific operations:
+ * - on(): Drive pin high (LED on if active-high)
+ * - off(): Drive pin low
+ * - toggle(): Invert current state
+ *
+ * Tracks internal state to avoid GPIO reads.
+ *
+ * @note This is the status LED driver for the LoRaPaws32 pet tracker.
+ *       The LED provides visual feedback for device states including:
+ *       - Solid ON: Device active, normal operation
+ *       - Solid OFF: Device in deep sleep or powered off
+ *       - Fast blink: GPS fix in progress (200ms on/off)
+ *       - Slow blink: LoRa transmission active (500ms on/off)
+ *       - Double blink: BLE pairing mode (two quick blinks, pause)
+ *
+ *       Pattern timing is controlled by the application layer using
+ *       FreeRTOS timers. This driver provides the atomic on/off/toggle
+ *       operations used to implement those patterns.
+ */
+
 #pragma once
 
 #include "gpio_driver.hpp"
