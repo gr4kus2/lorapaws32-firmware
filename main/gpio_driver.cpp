@@ -3,8 +3,17 @@
 
 static const char* TAG = "gpio_driver";
 
+/** 
+ * @brief Construct a GPIO driver.
+ * 
+ * @param pin GPIO pin number
+ * @param mode Initial GPIO mode
+ * 
+ * Configures GPIO with default settings:
+ * - No internal pull-up/pull-down.
+ * - Interrupts disabled.
+*/
 GpioDriver::GpioDriver (gpio_num_t pin, gpio_mode_t mode) : pin_ (pin) {
-	// Configure GPIO with default settings (no pull, no interrupt)
 	gpio_config_t config = {
 		.pin_bit_mask = 1ULL << pin,      // Target specific pin via bit mask
 		.mode = mode,                      // Set direction: input, output, etc.
@@ -15,15 +24,25 @@ GpioDriver::GpioDriver (gpio_num_t pin, gpio_mode_t mode) : pin_ (pin) {
 	ESP_ERROR_CHECK (gpio_config (&config));
 }
 
+/**
+ * @brief Read current digital input level
+ * 
+ * @return 0 or 1
+ */
 int
 GpioDriver::get_level () const {
-	// Read current digital input level (0 or 1)
 	return gpio_get_level (pin_);
 }
 
+/**
+ * @brief Reconfigure pin mode at runtime (e.g., switch input to output)
+ * 
+ * @param mode New GPIO mode (input, output, etc.)
+ * 
+ * @return ESP_OK on success, error code otherwise
+ */
 esp_err_t
 GpioDriver::set_mode (gpio_mode_t mode) {
-	// Reconfigure pin mode at runtime (e.g., switch input to output)
 	gpio_config_t config = {
 		.pin_bit_mask = 1ULL << pin_,      // Target this driver's assigned pin
 		.mode = mode,                      // New mode from parameter
